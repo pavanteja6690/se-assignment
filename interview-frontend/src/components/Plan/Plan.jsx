@@ -1,54 +1,49 @@
-import React, { useState, useEffect } from "react";
+import React from "react";
 import { useParams } from "react-router-dom";
-import {
-  addProcedureToPlan,
-  getPlanProcedures,
-  getProcedures,
-  getUsers,
-} from "../../api/api";
+import { addProcedureToPlan, getProcedures, postSelectedUserIds } from "../../api/api";
+import { usePlanProcedures } from "./usePlanProcedures";
+import { useUsers } from "./useUsers";
+import { useAssignedUsersMap } from "./useAssignedUsersMap";
 import Layout from '../Layout/Layout';
 import ProcedureItem from "./ProcedureItem/ProcedureItem";
 import PlanProcedureItem from "./PlanProcedureItem/PlanProcedureItem";
 
 const Plan = () => {
   let { id } = useParams();
-  const [procedures, setProcedures] = useState([]);
-  const [planProcedures, setPlanProcedures] = useState([]);
-  const [users, setUsers] = useState([]);
-
-  useEffect(() => {
+  const [planProcedures, setPlanProcedures] = usePlanProcedures(id);
+  const users = useUsers();
+  const [assignedUsersMap, setAssignedUsersMap] = useAssignedUsersMap(id, planProcedures);
+  const [procedures, setProcedures] = React.useState([]);
+  React.useEffect(() => {
     (async () => {
-      var procedures = await getProcedures();
-      var planProcedures = await getPlanProcedures(id);
-      var users = await getUsers();
-
-      var userOptions = [];
-      users.map((u) => userOptions.push({ label: u.name, value: u.userId }));
-
-      setUsers(userOptions);
-      setProcedures(procedures);
-      setPlanProcedures(planProcedures);
+      const data = await getProcedures();
+      setProcedures(data);
     })();
-  }, [id]);
+  }, []);
 
   const handleAddProcedureToPlan = async (procedure) => {
     const hasProcedureInPlan = planProcedures.some((p) => p.procedureId === procedure.procedureId);
     if (hasProcedureInPlan) return;
-
     await addProcedureToPlan(id, procedure.procedureId);
-    setPlanProcedures((prevState) => {
-      return [
-        ...prevState,
-        {
-          planId: id,
+    setPlanProcedures((prevState) => [
+      ...prevState,
+      {
+        planId: id,
+        procedureId: procedure.procedureId,
+        procedure: {
           procedureId: procedure.procedureId,
-          procedure: {
-            procedureId: procedure.procedureId,
-            procedureTitle: procedure.procedureTitle,
-          },
+          procedureTitle: procedure.procedureTitle,
         },
-      ];
-    });
+        isNewlyAdded: true,
+      },
+    ]);
+  };
+
+  // Handler to persist selected users for a procedure
+  const handleAssignUsers = async (procedureId, selectedUserOptions) => {
+    const userIds = selectedUserOptions.map(u => u.value);
+    await postSelectedUserIds(id, procedureId, userIds);
+    setAssignedUsersMap(prev => ({ ...prev, [procedureId]: selectedUserOptions }));
   };
 
   return (
@@ -84,6 +79,8 @@ const Plan = () => {
                           key={p.procedure.procedureId}
                           procedure={p.procedure}
                           users={users}
+                          selectedUsers={assignedUsersMap[p.procedure.procedureId] || []}
+                          onAssignUsers={selected => handleAssignUsers(p.procedure.procedureId, selected)}
                         />
                       ))}
                     </div>

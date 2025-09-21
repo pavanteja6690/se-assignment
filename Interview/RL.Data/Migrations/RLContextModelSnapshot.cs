@@ -17,6 +17,32 @@ namespace RL.Data.Migrations
 #pragma warning disable 612, 618
             modelBuilder.HasAnnotation("ProductVersion", "6.0.1");
 
+            modelBuilder.Entity("RL.Data.DataModels.AssignedPlanProcedureUser", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("PlanId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("ProcedureId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PlanId");
+
+                    b.HasIndex("ProcedureId");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("AssignedUsers");
+                });
+
             modelBuilder.Entity("RL.Data.DataModels.Plan", b =>
                 {
                     b.Property<int>("PlanId")
@@ -825,6 +851,33 @@ namespace RL.Data.Migrations
                             Name = "Patryk Skwarko",
                             UpdateDate = new DateTime(1999, 12, 13, 0, 0, 0, 0, DateTimeKind.Unspecified)
                         });
+                });
+
+            modelBuilder.Entity("RL.Data.DataModels.AssignedPlanProcedureUser", b =>
+                {
+                    b.HasOne("RL.Data.DataModels.Plan", "Plan")
+                        .WithMany()
+                        .HasForeignKey("PlanId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("RL.Data.DataModels.Procedure", "Procedure")
+                        .WithMany()
+                        .HasForeignKey("ProcedureId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("RL.Data.DataModels.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Plan");
+
+                    b.Navigation("Procedure");
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("RL.Data.DataModels.PlanProcedure", b =>
