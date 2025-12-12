@@ -10,12 +10,10 @@ public class RLContext : DbContext
     public DbSet<Procedure> Procedures { get; set; }
     public DbSet<User> Users { get; set; }
 
-    public DbSet<ProcedureAssignment> ProcedureAssignments { get; set; }
-
     public RLContext() { }
     public RLContext(DbContextOptions<RLContext> options) : base(options) { }
 
-    protected override void OnModelCreating(ModelBuilder builder)
+    protected override async void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
 
@@ -24,24 +22,6 @@ public class RLContext : DbContext
             typeBuilder.HasKey(pp => new { pp.PlanId, pp.ProcedureId });
             typeBuilder.HasOne(pp => pp.Plan).WithMany(p => p.PlanProcedures);
             typeBuilder.HasOne(pp => pp.Procedure).WithMany();
-        });
-
-        builder.Entity<ProcedureAssignment>(entity =>
-        {
-            entity.HasKey(pa => pa.Id);
-
-            entity.HasOne(pa => pa.Plan)
-                .WithMany(p => p.ProcedureAssignments)
-                .HasForeignKey(pa => pa.PlanId)
-                .OnDelete(DeleteBehavior.Cascade);
-
-            entity.HasOne(pa => pa.Procedure)
-                .WithMany() // we don't need a navigation on Procedure, but it's OK if it exists
-                .HasForeignKey(pa => pa.ProcedureId)
-                .OnDelete(DeleteBehavior.Cascade);
-
-            // optional unique constraint to prevent duplicate assignment (Plan,Procedure,User)
-            entity.HasIndex(pa => new { pa.PlanId, pa.ProcedureId, pa.UserId }).IsUnique(false);
         });
 
         //Add procedure Seed Data
